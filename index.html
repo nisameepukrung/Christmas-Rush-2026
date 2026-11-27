@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Christmas Rush 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ร่าเริง เป็นงานเลี้ยงบริษัท อ่านง่ายบนมือถือ
+   IDEA: ถนนหิมะยาวไปถึงเส้นชัย ขอบถนนลายไม้เท้าลูกกวาด
+   PICTURE: ตัวเกมเต็มจอ พาหนะและสิ่งกีดขวางวาดเองด้วย canvas
+   COLOUR and TYPE: เขียวสน + ขาวหิมะ + แดงซานต้า + ทองดาว / Mali
+   LAYOUT: คอลัมน์เดียวบนมือถือ กระดานคะแนนจอใหญ่มี QR ด้านข้าง */
+:root{--pine:#0f3d2e;--pine2:#17604a;--snow:#f6fbff;--red:#d62839;--gold:#f2c14e;--ink:#10231b;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--pine);color:var(--snow);font:16px/1.5 "Mali",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:max(20px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));overflow-y:auto;background:radial-gradient(130% 70% at 50% 0%,var(--pine2),var(--pine) 70%)}
+.scr.on{display:flex}
+h1{font-size:clamp(32px,9vw,48px);line-height:1.05;margin:10px 0 4px;text-align:center;color:var(--gold);text-wrap:balance;text-shadow:0 4px 0 #0005}
+h2{font-size:22px;line-height:1.2;margin:0 0 10px}
+.sub{text-align:center;opacity:.9;margin:0 0 16px;font-size:15px}
+.card{width:100%;max-width:440px;background:var(--snow);color:var(--ink);border-radius:22px;padding:22px 20px;box-shadow:0 18px 40px #0006}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:2px solid #cfe0d8;border-radius:12px;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid var(--gold);border-color:var(--pine2)}
+.btn{display:block;width:100%;min-height:52px;margin-top:18px;border:0;border-radius:14px;background:var(--red);color:#fff;font:700 19px "Mali",sans-serif;cursor:pointer;box-shadow:0 5px 0 #8e1424}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8e1424}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.alt{background:var(--pine2);box-shadow:0 5px 0 #0a2a20}
+.btn:disabled{opacity:.5;cursor:default}
+.err{color:var(--red);min-height:22px;font-size:14px;margin-top:8px}
+.note{font-size:13px;opacity:.75;margin:12px 0 0}
+.demo{background:var(--gold);color:var(--ink);font-size:13px;padding:6px 12px;border-radius:10px;margin-bottom:12px;max-width:440px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:440px}
+.veh{background:var(--snow);color:var(--ink);border:3px solid transparent;border-radius:18px;padding:8px 6px 12px;text-align:center;font:700 15px "Mali",sans-serif;cursor:pointer;min-height:44px}
+.veh canvas{width:96px;height:96px;display:block;margin:0 auto 2px}
+.veh[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 4px #f2c14e66;background:#fffbe9}
+.veh:focus-visible{outline:3px solid var(--gold)}
+.veh:last-child:nth-child(odd){grid-column:1/-1}
+.how{margin:16px 0 0;padding-left:20px;font-size:15px}
+.how li{margin:4px 0}
+#count{justify-content:center}
+#cnum{font:700 min(42vw,220px)/1 "Mali",sans-serif;color:var(--gold);text-shadow:0 8px 0 #0007;animation:pop .9s ease-out both}
+@keyframes pop{from{transform:scale(1.7);opacity:0}30%{opacity:1}to{transform:scale(1)}}
+#game{padding:0;background:#0b2e22;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 14px;display:flex;gap:10px;align-items:center;pointer-events:none;background:linear-gradient(#0b2e22ee,#0b2e2200)}
+.pill{background:#000a;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+#tm{font-size:19px;color:var(--gold);font-variant-numeric:tabular-nums}
+#tm.warn{color:#ff7b7b}
+.bar{flex:1;height:12px;background:#ffffff33;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#fff)}
+#hint,#ask{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-weight:700;white-space:nowrap}
+#hint{bottom:max(18px,env(safe-area-inset-bottom));background:#000b;padding:8px 16px;border-radius:999px;font-size:15px;transition:opacity .3s}
+#ask{top:36%;background:#7b2ff7;padding:16px 24px;border-radius:18px;font-size:22px;display:none;box-shadow:0 0 0 6px #7b2ff755}
+#ask.on{display:block;animation:pulse .45s infinite alternate}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.08)}}
+#big{font:700 clamp(46px,15vw,74px)/1 "Mali",sans-serif;color:var(--pine);text-align:center;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.lbhead{display:flex;justify-content:space-between;align-items:center;margin-top:14px;border-top:2px dashed #0002;padding-top:12px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--red);font-weight:700}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid #0001}
+.row b{font-size:18px;text-align:center}
+.row:nth-child(1) b{color:#c99a06}.row:nth-child(2) b{color:#7d8a96}.row:nth-child(3) b{color:#b0703a}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp{font-size:13px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.row.me{background:#f2c14e55;border-radius:10px}
+#boardScr .wrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;width:100%;max-width:1100px;align-items:start}
+#boardScr .card{max-width:none}
+#boardScr .row{font-size:18px}
+#qr{background:#fff;padding:16px;border-radius:18px;display:grid;place-items:center;color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:800px){#boardScr .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="reg" class="scr on">
+  <h1>Christmas Rush</h1>
+  <p class="sub" id="evName"></p>
+  <div id="demo" class="demo" hidden>โหมดทดลอง: คะแนนเก็บไว้ในเครื่องนี้เท่านั้น (ยังไม่ได้เชื่อมฐานข้อมูล)</div>
+  <form class="card" id="regForm" novalidate>
+    <h2>ลงชื่อเข้าร่วมเกม</h2>
+    <label for="fName">ชื่อ–นามสกุล</label>
+    <input id="fName" autocomplete="name" maxlength="60">
+    <label for="fCode">รหัสพนักงาน</label>
+    <input id="fCode" maxlength="20" autocapitalize="characters" autocomplete="off">
+    <label for="fDept">แผนก</label>
+    <input id="fDept" maxlength="40" list="deptList" autocomplete="off">
+    <datalist id="deptList"></datalist>
+    <div class="err" id="regErr" role="alert"></div>
+    <button class="btn" id="regBtn" disabled>กำลังเตรียมเกม…</button>
+    <p class="note">ข้อมูลใช้แสดงกระดานคะแนนของกิจกรรมนี้เท่านั้น และจะลบหลังจบงาน</p>
+  </form>
+</section>
+
+<section id="pick" class="scr">
+  <h1>เลือกพาหนะ</h1>
+  <p class="sub">ทุกแบบวิ่งเร็วเท่ากัน เลือกตัวที่ชอบได้เลย</p>
+  <div class="grid" id="vehGrid"></div>
+  <div style="width:100%;max-width:440px">
+    <button class="btn" id="pickBtn" disabled>เริ่มเกม</button>
+    <div class="card" style="margin-top:16px">
+      <h2>วิธีเล่น</h2>
+      <ul class="how">
+        <li>แตะนิ้วค้างไว้บนจอ พาหนะจึงจะวิ่ง ปล่อยนิ้วแล้วพาหนะจะหยุด</li>
+        <li>ลากนิ้วซ้าย–ขวาเพื่อหลบเปลือกลูกอม ขนมหลากสี ถังขยะ ก้อนเมฆ และดาวตก</li>
+        <li>ถ้าชน พาหนะจะหายไป 5 วินาที แล้วกลับมาที่จุดเดิม</li>
+        <li>วงกลมสีทอง (สายฟ้า) = พุ่งเร็วขึ้น 10 วินาที</li>
+        <li>วงกลมสีม่วง (ผีน้อย) = เมื่อชน ให้แตะจอทันทีเพื่อหายตัวผ่านไป ไม่ต้องรอ 5 วินาที</li>
+        <li>ต้องถึงเส้นชัยภายใน 10 นาที ใครเร็วที่สุดชนะ</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="count" class="scr">
+  <div id="cnum">5</div>
+  <p class="sub" style="margin-top:28px">เตรียมแตะนิ้วค้างไว้ที่จอ</p>
+</section>
+
+<section id="game" class="scr">
+  <canvas id="cv"></canvas>
+  <div class="hud"><span class="pill" id="tm">00:00.0</span><div class="bar"><i id="pg"></i></div><span class="pill" id="itm"></span></div>
+  <div id="ask">ชนแล้ว! แตะเพื่อหายตัว</div>
+  <div id="hint">แตะค้างไว้เพื่อวิ่ง · ลากซ้าย–ขวาเพื่อหลบ</div>
+</section>
+
+<section id="result" class="scr">
+  <h1 id="resTitle">ถึงเส้นชัย!</h1>
+  <div class="card">
+    <div id="big">--</div>
+    <p class="sub" id="resSub" style="color:var(--ink)"></p>
+    <div id="resErr" class="err" role="status"></div>
+    <div class="lbhead"><h2 style="margin:0">อันดับ</h2><span class="live">สด</span></div>
+    <div id="lb"><p class="note">กำลังโหลดอันดับ…</p></div>
+  </div>
+</section>
+
+<section id="boardScr" class="scr">
+  <h1>กระดานคะแนนสด</h1>
+  <p class="sub" id="evName2"></p>
+  <div class="wrap">
+    <div class="card">
+      <div class="lbhead" style="margin:0;border:0;padding:0 0 6px"><h2 style="margin:0">อันดับ</h2><span class="live">สด</span></div>
+      <div id="bd"><p class="note">กำลังโหลดอันดับ…</p></div>
+    </div>
+    <div><div id="qr"></div><p class="sub" style="margin-top:10px">สแกนเพื่อร่วมเล่น</p></div>
+  </div>
+</section>
+
+<script>
+{
+/* ====== ตั้งค่า (แก้ตรงนี้) ====== */
+const CONFIG = {
+  EVENT: "Christmas & Retail Employees' Day · 11 ธันวาคม 2026",
+  FIREBASE: null,            // วาง firebaseConfig ของ Firebase ที่นี่ เช่น { apiKey:"...", authDomain:"...", projectId:"..." }
+  COLLECTION: "xmas2026_scores",
+  ONE_TRY: true,             // true = 1 รหัสพนักงาน เล่นได้ 1 ครั้ง
+  FIXED_COURSE: true,        // true = ทุกคนเจอเส้นทางเดียวกัน (ยุติธรรม) · false = สุ่มใหม่ทุกครั้ง
+  TOP: 50,                   // จำนวนอันดับที่แสดง
+  DEPARTMENTS: []            // รายชื่อแผนกให้เลือก เช่น ["ฝ่ายขาย","คลังสินค้า"] (เว้นว่าง = พิมพ์เอง)
+};
+/* ================================= */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LIMIT = 600000, LEN = 34000, BASE = 250, BOOST = 1.75, RESPAWN = 5;
+const VEH = [{id:'sleigh',n:'รถเลื่อนซานต้า'},{id:'tree',n:'ต้นคริสต์มาส'},{id:'gift',n:'กล่องของขวัญ'},{id:'deer',n:'กวางเรนเดียร์'},{id:'ginger',n:'ตุ๊กตาขนมปังขิง'}];
+const vName = id => (VEH.find(v => v.id === id) || {}).n || '';
+const OBS = {wrap:{w:26,h:12}, candy:{w:20,h:20}, trash:{w:20,h:24}, cloud:{w:44,h:18}, meteor:{w:15,h:15}};
+const TYPES = Object.keys(OBS);
+const LS = 'xmasrush2026';
+let me = null, veh = null;
+
+const show = id => document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
+const fmt = ms => { ms = Math.max(0, ms); const m = Math.floor(ms/60000), s = Math.floor(ms/1000)%60, d = Math.floor(ms/100)%10; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+d; };
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+
+/* ---------- คะแนน: Firebase (ออนไลน์) หรือในเครื่อง (ทดลอง) ---------- */
+const local = {
+  get(){ try { return JSON.parse(localStorage.getItem(LS)) || []; } catch(e) { return []; } },
+  set(a){ try { localStorage.setItem(LS, JSON.stringify(a)); } catch(e) {} }
+};
+const Store = {
+  cloud:false, col:null,
+  async init(){
+    if (!CONFIG.FIREBASE) { $('#demo').hidden = false; return; }
+    try {
+      const b = 'https://www.gstatic.com/firebasejs/10.12.2/';
+      await loadScript(b + 'firebase-app-compat.js');
+      await loadScript(b + 'firebase-firestore-compat.js');
+      firebase.initializeApp(CONFIG.FIREBASE);
+      this.col = firebase.firestore().collection(CONFIG.COLLECTION);
+      this.cloud = true;
+    } catch(e) {
+      $('#demo').hidden = false;
+      $('#demo').textContent = 'เชื่อมฐานข้อมูลไม่สำเร็จ ตอนนี้คะแนนเก็บในเครื่องนี้เท่านั้น';
+    }
+  },
+  async played(code){
+    if (!CONFIG.ONE_TRY) return false;
+    if (this.cloud) return (await this.col.doc(code).get()).exists;
+    return local.get().some(r => r.code === code);
+  },
+  async submit(r){
+    if (this.cloud) {
+      const id = CONFIG.ONE_TRY ? r.code : r.code + '_' + Date.now();
+      await this.col.doc(id).set({...r, ts: firebase.firestore.FieldValue.serverTimestamp()});
+      return;
+    }
+    const a = local.get(); a.push({...r, ts: Date.now()}); local.set(a);
+    dispatchEvent(new Event('lb-local'));
+  },
+  listen(cb){
+    if (this.cloud) return this.col.orderBy('rankKey').limit(CONFIG.TOP).onSnapshot(s => cb(s.docs.map(d => d.data())), () => cb(null));
+    const f = () => cb(local.get().sort((a, b) => a.rankKey - b.rankKey).slice(0, CONFIG.TOP));
+    f(); addEventListener('lb-local', f); addEventListener('storage', f);
+  }
+};
+
+function renderBoard(el, rows, myCode){
+  if (!rows) { el.innerHTML = '<p class="note">โหลดอันดับไม่ได้ กำลังเชื่อมต่อใหม่…</p>'; return; }
+  if (!rows.length) { el.innerHTML = '<p class="note">ยังไม่มีคะแนน มาเป็นคนแรกกันเลย!</p>'; return; }
+  el.innerHTML = rows.map((r, i) => `<div class="row${r.code === myCode ? ' me' : ''}"><b>${i + 1}</b><div><div class="nm">${esc(r.name)}</div><div class="dp">${esc(r.dept)} · ${esc(vName(r.vehicle))}</div></div><div class="t">${r.finished ? esc(fmt(r.timeMs)) : 'ไม่ถึงเส้นชัย ' + esc(Math.round((r.progress || 0) * 100)) + '%'}</div></div>`).join('');
+}
+const listening = new Set();
+function startBoard(el, myCode){
+  if (listening.has(el)) return; listening.add(el);
+  Store.listen(rows => renderBoard(el, rows, myCode));
+}
+
+/* ---------- ภาพวาด ---------- */
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function circ(c, x, y, r, col){ c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); }
+function ell(c, x, y, rx, ry, rot, col){ c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 6.2832); c.fill(); }
+function tri(c, a, b, d, e, f, g, col){ c.fillStyle = col; c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.lineTo(f, g); c.closePath(); c.fill(); }
+function shadow(c, y, w){ ell(c, 0, y, w, 5, 0, 'rgba(20,50,70,.22)'); }
+function star(c, x, y, r, col){ c.fillStyle = col; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i * Math.PI/5, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); }
+
+function drawVeh(c, id, t){
+  if (id === 'sleigh') {
+    shadow(c, 24, 24);
+    c.fillStyle = '#e0b43c'; c.fillRect(-24, -22, 5, 46); c.fillRect(19, -22, 5, 46);
+    circ(c, -21.5, -23, 4.5, '#e0b43c'); circ(c, 21.5, -23, 4.5, '#e0b43c');
+    c.fillStyle = '#c8102e'; rr(c, -18, -18, 36, 38, 9); c.fill();
+    c.fillStyle = '#8e0c20'; rr(c, -18, 8, 36, 12, 6); c.fill();
+    c.fillStyle = '#f2c14e'; c.fillRect(-18, 0, 36, 3);
+    circ(c, 0, -7, 9, '#7a4b2a'); circ(c, -3, -10, 3, '#9a6a40');
+    star(c, 0, -17, 3.5, '#f2c14e');
+  } else if (id === 'tree') {
+    shadow(c, 24, 20);
+    c.fillStyle = '#6b3e1f'; c.fillRect(-4, 14, 8, 10);
+    tri(c, 0, -24, -16, -2, 16, -2, '#1f7a3d'); tri(c, 0, -13, -20, 8, 20, 8, '#22894a'); tri(c, 0, -2, -24, 18, 24, 18, '#1f7a3d');
+    [[-8, 12, '#d62839'], [9, 6, '#f2c14e'], [-5, -6, '#4cc9f0'], [7, 14, '#fff'], [3, -12, '#d62839']].forEach(o => circ(c, o[0], o[1], 2.6, o[2]));
+    star(c, 0, -26, 6, '#f2c14e');
+  } else if (id === 'gift') {
+    shadow(c, 23, 22);
+    c.fillStyle = '#1f9e8f'; rr(c, -20, -15, 40, 37, 5); c.fill();
+    c.fillStyle = '#d62839'; c.fillRect(-4, -15, 8, 37); c.fillRect(-20, -1, 40, 7);
+    ell(c, -7, -18, 7, 4.5, -.5, '#d62839'); ell(c, 7, -18, 7, 4.5, .5, '#d62839'); circ(c, 0, -17, 3, '#a51c30');
+  } else if (id === 'deer') {
+    shadow(c, 25, 18);
+    c.strokeStyle = '#5a3a1f'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath();
+    c.moveTo(-5, -23); c.lineTo(-13, -35); c.moveTo(-9, -29); c.lineTo(-17, -29); c.moveTo(5, -23); c.lineTo(13, -35); c.moveTo(9, -29); c.lineTo(17, -29); c.stroke();
+    ell(c, 0, 9, 14, 17, 0, '#8a5a34'); ell(c, 0, 13, 8, 9, 0, '#c79a6b');
+    ell(c, -11, -20, 5, 3, -.5, '#8a5a34'); ell(c, 11, -20, 5, 3, .5, '#8a5a34');
+    circ(c, 0, -15, 10, '#8a5a34'); circ(c, -4, -17, 1.8, '#111'); circ(c, 4, -17, 1.8, '#111');
+    c.save(); c.shadowColor = '#ff3b3b'; c.shadowBlur = 8 + Math.sin(t * 6) * 4; circ(c, 0, -8, 4.5, '#ff2d2d'); c.restore();
+  } else {
+    shadow(c, 25, 18);
+    const b = '#b5672c';
+    ell(c, -14, -2, 7, 4.5, -.4, b); ell(c, 14, -2, 7, 4.5, .4, b); ell(c, -6, 16, 5, 8, .2, b); ell(c, 6, 16, 5, 8, -.2, b);
+    c.fillStyle = b; rr(c, -11, -8, 22, 22, 8); c.fill(); circ(c, 0, -16, 10, b);
+    circ(c, -3.5, -18, 1.6, '#fff'); circ(c, 3.5, -18, 1.6, '#fff');
+    c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -15, 4, .3, 2.8); c.stroke();
+    c.beginPath(); c.moveTo(-19, -4); c.lineTo(-16, -1); c.lineTo(-13, -4); c.moveTo(19, -4); c.lineTo(16, -1); c.lineTo(13, -4); c.stroke();
+    circ(c, 0, -2, 2.4, '#d62839'); circ(c, 0, 5, 2.4, '#2e9e55');
+  }
+}
+
+function drawObs(c, o, t){
+  if (o.type === 'wrap') {
+    c.rotate(Math.sin(t * 2 + o.ph) * .3);
+    const col = ['#ff6fb5', '#4cc9f0', '#f28c28'][Math.floor(o.ph * 10) % 3];
+    shadow(c, 12, 22);
+    tri(c, -26, -11, -26, 11, -9, 0, col); tri(c, 26, -11, 26, 11, 9, 0, col);
+    ell(c, 0, 0, 14, 10, 0, col);
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, -8); c.lineTo(-2, 8); c.moveTo(2, -9); c.lineTo(6, 8); c.stroke();
+  } else if (o.type === 'candy') {
+    shadow(c, 20, 20);
+    const cols = ['#d62839', '#f2c14e', '#2e9e55', '#4cc9f0', '#ff6fb5', '#7b2ff7'];
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + o.ph; circ(c, Math.cos(a) * 11, Math.sin(a) * 11, 7, cols[i]); circ(c, Math.cos(a) * 11 - 2, Math.sin(a) * 11 - 2, 2, 'rgba(255,255,255,.7)'); }
+    circ(c, 0, 0, 7, '#fff'); circ(c, 0, 0, 4, '#d62839');
+  } else if (o.type === 'trash') {
+    shadow(c, 25, 22);
+    c.fillStyle = '#5c6b73'; rr(c, -18, -18, 36, 42, 5); c.fill();
+    c.fillStyle = '#7d8e97'; [-9, 0, 9].forEach(x => c.fillRect(x - 2, -12, 4, 32));
+    c.fillStyle = '#3b474d'; rr(c, -21, -24, 42, 9, 3); c.fill();
+    circ(c, 6, -26, 5, '#e8e2cf'); circ(c, -5, -27, 4, '#c9d6a3');
+  } else if (o.type === 'cloud') {
+    shadow(c, 20, 40);
+    [[-28, 4, 13], [-11, -6, 17], [10, -5, 16], [28, 4, 12], [0, 6, 15]].forEach(p => circ(c, p[0], p[1] + 3, p[2], '#6f849c'));
+    [[-28, 2, 13], [-11, -8, 17], [10, -7, 16], [28, 2, 12], [0, 4, 15]].forEach(p => circ(c, p[0], p[1], p[2], '#9fb3c8'));
+    circ(c, -14, -12, 6, '#c3d2e0');
+  } else {
+    const dir = Math.sign(o.vx) || 1;
+    const g = c.createLinearGradient(0, 0, -dir * 14, -56);
+    g.addColorStop(0, 'rgba(255,140,40,.95)'); g.addColorStop(1, 'rgba(255,220,120,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(-12, -2); c.lineTo(-dir * 16, -58); c.lineTo(12, -2); c.closePath(); c.fill();
+    c.save(); c.shadowColor = '#ff7b29'; c.shadowBlur = 14; circ(c, 0, 0, 14, '#e0621f'); c.restore();
+    circ(c, -4, -3, 3.5, '#a83f12'); circ(c, 5, 4, 2.5, '#a83f12'); circ(c, 4, -6, 2, '#f7a35c');
+  }
+}
+
+function drawItem(c, kind){
+  c.save(); c.shadowColor = kind === 'boost' ? '#f2c14e' : '#a46bff'; c.shadowBlur = 14;
+  circ(c, 0, 0, 17, '#fff'); circ(c, 0, 0, 14, kind === 'boost' ? '#f2c14e' : '#7b2ff7'); c.restore();
+  if (kind === 'boost') {
+    c.fillStyle = '#d62839'; c.beginPath(); [[3, -11], [-7, 2], [-1, 2], [-4, 11], [7, -2], [1, -2]].forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill();
+  } else {
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -2, 8, Math.PI, 0); c.lineTo(8, 9); c.lineTo(4, 6); c.lineTo(0, 9); c.lineTo(-4, 6); c.lineTo(-8, 9); c.closePath(); c.fill();
+    circ(c, -3, -3, 1.6, '#7b2ff7'); circ(c, 3, -3, 1.6, '#7b2ff7');
+  }
+}
+function pine(c){ tri(c, 0, -26, -16, 6, 16, 6, '#1d6b45'); tri(c, 0, -38, -11, -12, 11, -12, '#23804f'); tri(c, 0, -38, -5, -30, 5, -30, '#fff'); c.fillStyle = '#4a2c14'; c.fillRect(-3, 6, 6, 8); }
+
+/* ---------- เส้นทาง ---------- */
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function buildCourse(){
+  const r = rng(CONFIG.FIXED_COURSE ? 20261211 : Date.now());
+  const obs = [], items = [];
+  let d = 900;
+  while (d < LEN - 500) {
+    const n = r() < .38 ? 2 : 1, used = [];
+    for (let i = 0; i < n; i++) {
+      const type = TYPES[Math.floor(r() * TYPES.length)];
+      let x, k = 0;
+      do { x = 45 + r() * 310; k++; } while (used.some(u => Math.abs(u - x) < 160) && k < 12);
+      used.push(x);
+      const sp = type === 'cloud' ? 30 + r() * 40 : type === 'meteor' ? 40 + r() * 60 : 0;
+      obs.push({type, x, d, vx: sp * (r() < .5 ? -1 : 1), ph: r() * 6, gone: false});
+    }
+    if (r() < .14) items.push({kind: r() < .55 ? 'boost' : 'ghost', x: 45 + r() * 310, d: d + 95, got: false});
+    d += 175 + r() * 170 - (d / LEN) * 70;
+  }
+  return {obs, items};
+}
+
+/* ---------- เกม ---------- */
+const cv = $('#cv'), cx = cv.getContext('2d');
+let W = 0, H = 0, K = 1, OX = 0, PY = 0, G = null, raf = 0, snow = [];
+const keys = {};
+function fit(){ const r = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); K = Math.min(W, 560) / 400; OX = (W - 400 * K) / 2; PY = H * .76; }
+addEventListener('resize', () => { if (G) fit(); });
+
+function startGame(){
+  fit();
+  const c = buildCourse();
+  G = {start: performance.now(), last: performance.now(), t: 0, dist: 0, v: 0, x: 200, tx: 200, hold: false, key: false, ptrs: new Set(),
+       state: 'run', crashT: 0, askT: 0, inv: 0, boostT: 0, ghostT: 0, ghosts: 0, crashes: 0, obs: c.obs, items: c.items, hitObs: null, done: false, flash: null};
+  snow = Array.from({length: 60}, () => ({x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.5, s: 20 + Math.random() * 40}));
+  show('game');
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+}
+function loop(){
+  if (!G || G.done) return;
+  const now = performance.now();
+  const dt = Math.max(0, Math.min(.05, (now - G.last) / 1000)); G.last = now;
+  update(dt);
+  if (!G.done) { render(); hud(); raf = requestAnimationFrame(loop); }
+}
+function moveObs(dt){
+  for (const o of G.obs) {
+    if (o.gone || !o.vx) continue;
+    const dd = o.d - G.dist; if (dd > 1100 || dd < -200) continue;
+    o.x += o.vx * dt;
+    if (o.x < 40 || o.x > 360) { o.vx *= -1; o.x = Math.max(40, Math.min(360, o.x)); }
+    if (o.type === 'meteor') o.d -= 90 * dt;
+  }
+}
+function update(dt){
+  G.t = performance.now() - G.start;
+  if (G.t >= LIMIT) { G.t = LIMIT; finish(false); return; }
+  for (const f of snow) { f.y += (f.s + G.v * K * .5) * dt; if (f.y > H) { f.y = -5; f.x = Math.random() * W; } }
+  if (G.flash) { G.flash.t -= dt; if (G.flash.t <= 0) G.flash = null; }
+  if (G.state === 'ask') { G.askT -= dt; if (G.askT <= 0) crash(); return; }
+  moveObs(dt);
+  if (G.state === 'crash') { G.crashT -= dt; if (G.crashT <= 0) { G.state = 'run'; G.inv = 1.5; } return; }
+  if (keys.ArrowLeft) G.tx = Math.max(30, G.x - 60);
+  if (keys.ArrowRight) G.tx = Math.min(370, G.x + 60);
+  const target = G.hold ? BASE * (G.boostT > 0 ? BOOST : 1) : 0;
+  G.v += (target - G.v) * Math.min(1, dt * (G.hold ? 2.5 : 5));
+  G.dist = Math.min(LEN, G.dist + G.v * dt);
+  const mx = 650 * dt; G.x += Math.max(-mx, Math.min(mx, G.tx - G.x));
+  if (G.boostT > 0) G.boostT = Math.max(0, G.boostT - dt);
+  if (G.inv > 0) G.inv -= dt;
+  if (G.ghostT > 0) G.ghostT -= dt;
+  for (const it of G.items) {
+    if (it.got || Math.abs(it.d - G.dist) > 28 || Math.abs(it.x - G.x) > 32) continue;
+    it.got = true;
+    if (it.kind === 'boost') { G.boostT = 10; G.flash = {txt: 'พุ่ง 10 วินาที!', t: 1.4}; }
+    else { G.ghosts = Math.min(3, G.ghosts + 1); G.flash = {txt: 'ได้พลังหายตัว!', t: 1.4}; }
+  }
+  if (G.inv <= 0 && G.ghostT <= 0) {
+    for (const o of G.obs) {
+      if (o.gone) continue;
+      const dd = o.d - G.dist; if (dd > 60 || dd < -60) continue;
+      const s = OBS[o.type];
+      if (Math.abs(o.x - G.x) < s.w + 14 && Math.abs(dd) < s.h + 16) { hit(o); break; }
+    }
+  }
+  if (G.dist >= LEN) finish(true);
+}
+function hit(o){
+  G.hitObs = o; G.v = 0;
+  if (G.ghosts > 0) { G.state = 'ask'; G.askT = 1.6; $('#ask').classList.add('on'); }
+  else crash();
+}
+function crash(){
+  $('#ask').classList.remove('on');
+  G.state = 'crash'; G.crashT = RESPAWN; G.crashes++; G.v = 0;
+  if (G.hitObs) G.hitObs.gone = true;
+  G.dist = Math.max(0, G.dist - 25);
+}
+function useGhost(){
+  if (!G || G.state !== 'ask') return;
+  G.ghosts--; G.ghostT = 2.5; G.state = 'run'; $('#ask').classList.remove('on');
+  G.flash = {txt: 'หายตัว!', t: 1};
+}
+
+const wx = px => Math.max(30, Math.min(370, (px - OX) / K));
+cv.addEventListener('pointerdown', e => {
+  if (!G || G.done) return; e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch(x) {}
+  G.ptrs.add(e.pointerId); G.hold = true; G.tx = wx(e.clientX); useGhost();
+});
+cv.addEventListener('pointermove', e => { if (G && G.ptrs.has(e.pointerId)) G.tx = wx(e.clientX); });
+const release = e => { if (!G) return; G.ptrs.delete(e.pointerId); G.hold = G.ptrs.size > 0 || G.key; };
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => cv.addEventListener(t, release));
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (!G || G.done) return;
+  keys[e.key] = true;
+  if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); G.key = true; G.hold = true; useGhost(); }
+});
+addEventListener('keyup', e => {
+  keys[e.key] = false;
+  if (G && (e.key === ' ' || e.key === 'ArrowUp')) { G.key = false; G.hold = G.ptrs.size > 0; }
+});
+
+function finishLine(c, y){
+  for (let i = 0; i < 20; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#10231b' : '#fff'; c.fillRect(i * 20, y - 20 + j * 10, 20, 10); }
+  c.fillStyle = '#d62839'; rr(c, 120, y - 58, 160, 32, 10); c.fill();
+  c.fillStyle = '#fff'; c.font = '700 20px Mali, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('เส้นชัย', 200, y - 42);
+}
+function render(){
+  const c = cx, t = performance.now() / 1000;
+  c.fillStyle = '#0b2e22'; c.fillRect(0, 0, W, H);
+  const rw = 400 * K;
+  const g = c.createLinearGradient(OX, 0, OX + rw, 0);
+  g.addColorStop(0, '#d3e4ef'); g.addColorStop(.5, '#f7fbff'); g.addColorStop(1, '#d3e4ef');
+  c.fillStyle = g; c.fillRect(OX, 0, rw, H);
+  const off = (G.dist * K) % 40;
+  for (let y = -40 + off; y < H; y += 40) {
+    c.fillStyle = '#d62839'; c.fillRect(OX - 8, y, 8, 20); c.fillRect(OX + rw, y, 8, 20);
+    c.fillStyle = '#fff'; c.fillRect(OX - 8, y + 20, 8, 20); c.fillRect(OX + rw, y + 20, 8, 20);
+  }
+  c.fillStyle = '#c4d8e6'; const off2 = (G.dist * K) % 64;
+  for (const lx of [133, 267]) for (let y = -64 + off2; y < H; y += 64) c.fillRect(OX + lx * K - 2, y, 4, 30);
+  if (OX > 36) {
+    const s = Math.min(1.6, OX / 70);
+    for (let i = Math.floor((G.dist - 300) / 240); i * 240 < G.dist + H / K; i++) {
+      const y = PY - (i * 240 - G.dist) * K;
+      [OX / 2, W - OX / 2].forEach((x, j) => { c.save(); c.translate(x + ((i * 37 + j * 23) % 24 - 12), y); c.scale(s, s); pine(c); c.restore(); });
+    }
+  }
+  c.save(); c.translate(OX, 0); c.scale(K, K);
+  const Y = d => (PY - (d - G.dist) * K) / K, HK = H / K;
+  const fy = Y(LEN); if (fy > -60 && fy < HK + 60) finishLine(c, fy);
+  for (const it of G.items) {
+    if (it.got) continue; const y = Y(it.d); if (y < -40 || y > HK + 40) continue;
+    c.save(); c.translate(it.x, y); const p = 1 + Math.sin(t * 5 + it.d) * .08; c.scale(p, p); drawItem(c, it.kind); c.restore();
+  }
+  for (const o of G.obs) {
+    if (o.gone) continue; const y = Y(o.d); if (y < -70 || y > HK + 70) continue;
+    c.save(); c.translate(o.x, y); drawObs(c, o, t); c.restore();
+  }
+  const py = PY / K;
+  c.save(); c.translate(G.x, py);
+  if (G.state === 'crash') {
+    const e = RESPAWN - G.crashT;
+    if (e < 1) { c.globalAlpha = 1 - e; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, r = 10 + e * 60; circ(c, Math.cos(a) * r, Math.sin(a) * r, 9 - e * 6, '#ffffff'); } c.globalAlpha = 1; }
+    c.fillStyle = '#d62839'; c.font = '700 46px Mali, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(String(Math.ceil(G.crashT)), 0, 0);
+    c.fillStyle = '#10231b'; c.font = '700 14px Mali, sans-serif'; c.fillText('รอกลับมาที่จุดเดิม', 0, 34);
+  } else {
+    if (G.boostT > 0) { const fl = c.createLinearGradient(0, 18, 0, 60); fl.addColorStop(0, '#ffdd55'); fl.addColorStop(1, 'rgba(255,90,40,0)'); c.fillStyle = fl; c.beginPath(); c.moveTo(-12, 20); c.lineTo(0, 46 + Math.random() * 16); c.lineTo(12, 20); c.closePath(); c.fill(); }
+    if (G.ghostT > 0) c.globalAlpha = .35;
+    else if (G.inv > 0 && Math.floor(t * 10) % 2) c.globalAlpha = .4;
+    if (G.state === 'ask') c.rotate(Math.sin(t * 40) * .08);
+    drawVeh(c, veh, t);
+  }
+  c.restore(); c.restore();
+  c.fillStyle = 'rgba(255,255,255,.85)';
+  for (const f of snow) { c.beginPath(); c.arc(f.x, f.y, f.r, 0, 6.2832); c.fill(); }
+  if (G.flash) {
+    c.globalAlpha = Math.min(1, G.flash.t * 2); c.font = '700 26px Mali, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 6; c.strokeStyle = '#10231b'; c.strokeText(G.flash.txt, W / 2, H * .3); c.fillStyle = '#f2c14e'; c.fillText(G.flash.txt, W / 2, H * .3);
+    c.globalAlpha = 1;
+  }
+}
+function hud(){
+  const tm = $('#tm');
+  tm.textContent = fmt(G.t); tm.classList.toggle('warn', LIMIT - G.t < 60000);
+  $('#pg').style.width = (G.dist / LEN * 100).toFixed(1) + '%';
+  $('#itm').textContent = (G.boostT > 0 ? 'พุ่ง ' + Math.ceil(G.boostT) + ' วิ · ' : '') + 'หายตัว ×' + G.ghosts;
+  $('#hint').style.opacity = (!G.hold && G.state === 'run') ? 1 : 0;
+}
+
+async function finish(ok){
+  if (G.done) return;
+  G.done = true; cancelAnimationFrame(raf); $('#ask').classList.remove('on');
+  const timeMs = ok ? Math.round(G.t) : LIMIT, progress = Math.min(1, G.dist / LEN);
+  const rec = {name: me.name, code: me.code, dept: me.dept, vehicle: veh, timeMs, finished: ok,
+               progress: Math.round(progress * 1000) / 1000, crashes: G.crashes,
+               rankKey: ok ? timeMs : 1000000000 - Math.round(progress * 1000000)};
+  $('#resTitle').textContent = ok ? 'ถึงเส้นชัย!' : 'หมดเวลา 10 นาที!';
+  $('#big').textContent = ok ? fmt(timeMs) : Math.round(progress * 100) + '%';
+  $('#resSub').textContent = vName(veh) + ' · ชน ' + G.crashes + ' ครั้ง' + (ok ? '' : ' · ระยะทางที่ไปได้');
+  show('result');
+  const err = $('#resErr');
+  const send = async () => {
+    err.textContent = 'กำลังส่งคะแนน…';
+    try { await Store.submit(rec); err.textContent = ''; }
+    catch(e) {
+      err.textContent = 'ส่งคะแนนไม่สำเร็จ ';
+      const b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'ลองส่งอีกครั้ง'; b.onclick = send; err.append(b);
+    }
+  };
+  await send();
+  startBoard($('#lb'), me.code);
+}
+
+/* ---------- หน้าลงชื่อ / เลือกพาหนะ / นับถอยหลัง ---------- */
+$('#evName').textContent = CONFIG.EVENT; $('#evName2').textContent = CONFIG.EVENT;
+CONFIG.DEPARTMENTS.forEach(d => { const o = document.createElement('option'); o.value = d; $('#deptList').append(o); });
+try { const m = JSON.parse(localStorage.getItem(LS + '_me')); if (m) { $('#fName').value = m.name; $('#fCode').value = m.code; $('#fDept').value = m.dept; } } catch(e) {}
+
+$('#regForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#fName').value.trim().replace(/\s+/g, ' ');
+  const code = $('#fCode').value.trim().toUpperCase().replace(/\s+/g, '');
+  const dept = $('#fDept').value.trim();
+  const err = $('#regErr'); err.textContent = '';
+  if (name.length < 2) { err.textContent = 'กรุณากรอกชื่อ–นามสกุล'; return; }
+  if (!/^[A-Z0-9_-]{2,20}$/.test(code)) { err.textContent = 'รหัสพนักงานใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และ - _'; return; }
+  if (!dept) { err.textContent = 'กรุณากรอกแผนก'; return; }
+  const b = $('#regBtn'); b.disabled = true; b.textContent = 'กำลังตรวจสอบ…';
+  let used = false;
+  try { used = await Store.played(code); }
+  catch(x) { err.textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'; b.disabled = false; b.textContent = 'ถัดไป'; return; }
+  b.disabled = false; b.textContent = 'ถัดไป';
+  if (used) { err.textContent = 'รหัสพนักงานนี้เล่นไปแล้ว ดูอันดับได้ที่จอกระดานคะแนน'; return; }
+  me = {name, code, dept};
+  try { localStorage.setItem(LS + '_me', JSON.stringify(me)); } catch(x) {}
+  show('pick');
+});
+
+VEH.forEach(v => {
+  const b = document.createElement('button'); b.className = 'veh'; b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+  const c = document.createElement('canvas'); c.width = 192; c.height = 192;
+  b.append(c, document.createTextNode(v.n));
+  const x = c.getContext('2d'); x.translate(96, 104); x.scale(2.6, 2.6); drawVeh(x, v.id, 0);
+  b.addEventListener('click', () => {
+    veh = v.id;
+    document.querySelectorAll('.veh').forEach(el => el.setAttribute('aria-pressed', String(el === b)));
+    $('#pickBtn').disabled = false;
+  });
+  $('#vehGrid').append(b);
+});
+
+$('#pickBtn').addEventListener('click', () => {
+  if (!veh || !me) return;
+  show('count');
+  let n = 5; const el = $('#cnum');
+  const tick = () => {
+    if (n === 0) { startGame(); return; }
+    el.textContent = n; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    n--; setTimeout(tick, 1000);
+  };
+  tick();
+});
+
+Store.init().then(() => {
+  const b = $('#regBtn'); b.disabled = false; b.textContent = 'ถัดไป';
+  if (location.hash === '#board') {
+    show('boardScr'); startBoard($('#bd'), '');
+    const url = location.href.split('#')[0];
+    loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js')
+      .then(() => new QRCode($('#qr'), {text: url, width: 220, height: 220}))
+      .catch(() => { $('#qr').textContent = url; });
+  }
+});
+}
+</script>
+</body>
+</html>
